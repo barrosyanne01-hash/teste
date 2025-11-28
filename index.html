@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hamburgueria — Faça seu pedido</title>
+  <meta name="description" content="Página interativa para vender hambúrgueres. Adicione ao carrinho, escolha adicionais e finalize o pedido." />
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#ff6b35; --muted:#9aa4b2; --glass: rgba(255,255,255,0.04);
+      --radius:16px; --gap:18px; --maxw:1100px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial; background:linear-gradient(180deg,#071026 0%, #081827 60%); color:#e6eef6}
+    .container{max-width:var(--maxw);margin:32px auto;padding:24px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo .mark{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ffd49a);display:flex;align-items:center;justify-content:center;font-weight:700;color:#081827}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted)}
+    main{display:grid;grid-template-columns:1fr 360px;gap:24px;margin-top:20px}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--gap)}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:16px;border-radius:var(--radius);box-shadow:0 6px 18px rgba(2,6,23,0.6);display:flex;flex-direction:column;gap:12px}
+    .thumb{height:140px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--glass)}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .card h3{margin:0;font-size:18px}
+    .price{font-weight:700;color:var(--accent)}
+    .desc{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;align-items:center}
+    button.btn{background:var(--accent);border:none;color:#081827;padding:10px 12px;border-radius:12px;font-weight:700;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:9px 10px;border-radius:10px}
+    .cart{position:sticky;top:28px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:18px;border-radius:16px;height:fit-content}
+    .cart h2{margin:0 0 12px 0}
+    .item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.03)}
+    .item:last-child{border-bottom:none}
+    .qty{display:flex;gap:6px;align-items:center}
+    .total{display:flex;justify-content:space-between;margin-top:14px;font-weight:800}
+    .checkout{margin-top:12px}
+    .modal{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal.open{display:flex}
+    .modal .sheet{background:#071224;padding:20px;border-radius:14px;max-width:520px;width:100%}
+    label{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+    input,select,textarea{width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    @media (max-width:900px){main{grid-template-columns:1fr} .cart{order:2}} 
+    .pulse{animation:pulse 1.8s infinite}
+    @keyframes pulse{0%{transform:translateY(0)}50%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="mark">HB</div>
+        <div>
+          <h1>BURGUER BORGES</h1>
+          <p class="lead">Escolha, personalize e peça — entrega rápida 🚚</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <!-- 🔗 Link adicionado -->
+        <a href="sobre.html" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600">Sobre nós</a>
+        <button class="ghost" id="ver-carrinho">Ver carrinho (<span id="carrinho-count">0</span>)</button>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <h2>Cardápio</h2>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="busca" placeholder="Procurar hambúrguer" style="padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+            <select id="ordenar" style="padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit">
+              <option value="popular">Mais populares</option>
+              <option value="preco_asc">Menor preço</option>
+              <option value="preco_desc">Maior preço</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="products" id="lista-produtos">
+          <!-- produtos serão gerados por JS -->
+        </div>
+      </section>
+
+      <aside class="cart" aria-label="Carrinho de compras">
+        <h2>Carrinho</h2>
+        <div id="itens-carrinho">
+          <p style="color:var(--muted)">Seu carrinho está vazio — adicione algo delicioso 😋</p>
+        </div>
+        <div class="total">
+          <span>Total</span>
+          <span id="total-valor">R$ 0,00</span>
+        </div>
+        <div class="checkout">
+          <button class="btn" id="open-checkout">Finalizar pedido</button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- modal checkout -->
+    <div class="modal" id="modal">
+      <div class="sheet" role="dialog" aria-modal="true">
+        <h3>Finalizar pedido</h3>
+        <form id="form-pedido">
+          <label for="nome">Nome</label>
+          <input id="nome" required placeholder="Seu nome" />
+          <label for="endereco">Endereço</label>
+          <input id="endereco" required placeholder="Rua, número, complemento" />
+          <label for="telefone">Telefone</label>
+          <input id="telefone" required placeholder="(00) 90000-0000" />
+          <label for="pagamento">Forma de pagamento</label>
+          <select id="pagamento">
+            <option value="dinheiro">Dinheiro</option>
+            <option value="cartao">Cartão (na entrega)</option>
+            <option value="pix">PIX</option>
+          </select>
+          <label for="observacoes">Observações (opcional)</label>
+          <textarea id="observacoes" rows="3" placeholder="Sem cebola, ponto da carne..." ></textarea>
+
+          <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+            <button type="button" class="ghost" id="fechar-modal">Voltar</button>
+            <button class="btn" type="submit">Enviar pedido</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <footer style="margin-top:22px;color:var(--muted);font-size:13px">Desenvolvido com ❤️ — experimente clicar nos hambúrgueres e personalizar os adicionais.</footer>
+  </div>
+
+  <script>
+    // dados iniciais
+    const produtos = [
+      {id:1,name:'Clássico Cheddar',desc:'Carne 180g, cheddar derretido, alface, tomate',price:28.90,img:'https://i.pinimg.com/736x/ef/d1/ab/efd1ab4b55f460cd93a174e139a0da96.jpg'},
+      {id:2,name:'Bacon Supremo',desc:'Carne 200g, bacon crocante, queijo prato',price:34.50,img:'https://i.pinimg.com/1200x/13/1f/fe/131ffe17fbaca82da95dd14dff884e17.jpg'},
+      {id:3,name:'Veggie Grill',desc:'Hambúrguer de grão-de-bico, coalhada, saladinha',price:26.00,img:'https://i.pinimg.com/1200x/69/b7/ca/69b7ca2dc354cc607eb6788424258b52.jpg'},
+      {id:4,name:'Blue Cheese',desc:'Carne 180g, gorgonzola, cebola caramelizada',price:36.00,img:'https://i.pinimg.com/1200x/72/55/f2/7255f2f73395cdc4965c08b8ac3a0e66.jpg'},
+      {id:5,name:'Duplo Classic',desc:'Dois discos de carne, cheddar, molho especial',price:42.00,img:'https://i.pinimg.com/736x/41/d5/f2/41d5f203b6131126693023ca0c7d2e47.jpg'},
+      {id:6,name:'Frango Crocante',desc:'Peito de frango empanado, maionese temperada, alface',price:29.50,img:'https://i.pinimg.com/1200x/ea/4a/c9/ea4ac9588beb1051c176795a61f85f99.jpg'},
+    ];
+
+    // adicionais disponíveis
+    const adicionais = [
+      {id:'ad1',name:'Bacon',price:4.5},
+      {id:'ad2',name:'Queijo extra',price:3.5},
+      {id:'ad3',name:'Ovo',price:2.5},
+      {id:'ad4',name:'Porção de fritas',price:9.0}
+    ];
+
+    // carrinho em memória/localStorage
+    const STORAGE_KEY = 'hb_cart_v1';
+    let carrinho = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+
+    // util
+    function formatBRL(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+
+    // render produtos
+    const listaEl = document.getElementById('lista-produtos');
+    function renderProdutos(list){
+      listaEl.innerHTML = '';
+      list.forEach(p=>{
+        const card = document.createElement('article'); card.className='card';
+        card.innerHTML = `
+          <div class="thumb"><img src="${p.img}" alt="${p.name}" loading="lazy"></div>
+          <h3>${p.name}</h3>
+          <div class="desc">${p.desc}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div>
+              <div class="price">${formatBRL(p.price)}</div>
+            </div>
+            <div class="controls">
+              <button class="ghost" data-id="${p.id}" onclick="openPersonalizar(${p.id})">Personalizar</button>
+              <button class="btn pulse" data-id="${p.id}" onclick="adicionarCarrinho(${p.id})">Adicionar</button>
+            </div>
+          </div>
+        `;
+        listaEl.appendChild(card);
+      })
+    }
+    
+    // busca e ordenação
+    document.getElementById('busca').addEventListener('input', e=>{
+      const q = e.target.value.toLowerCase();
+      const filtrado = produtos.filter(p=>p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q));
+      renderProdutos(filtrado);
+    });
+    document.getElementById('ordenar').addEventListener('change', e=>{
+      const type = e.target.value;
+      let copy = [...produtos];
+      if(type==='preco_asc') copy.sort((a,b)=>a.price-b.price);
+      if(type==='preco_desc') copy.sort((a,b)=>b.price-a.price);
+      renderProdutos(copy);
+    });
+
+    // personalizar: abre prompt simples
+    function openPersonalizar(id){
+      const prod = produtos.find(p=>p.id===id);
+      if(!prod) return;
+      // prompt modal com escolhas (simples) -- implementado com prompt() para velocidade
+      const extras = adicionais.map(a=>`${a.name} (+${formatBRL(a.price)})`).join('\n');
+      const qtd = parseInt(prompt(`Quantos ${prod.name} deseja? (número)`, '1')) || 1;
+      const escolhaExtra = prompt(`Escolha um adicional (digite o número):\n0 - nenhum\n${adicionais.map((a,i)=>`${i+1} - ${a.name} (+${formatBRL(a.price)})`).join('\n')}`, '0');
+      const extraIndex = parseInt(escolhaExtra) - 1;
+      const extra = adicionais[extraIndex] || null;
+      const obs = prompt('Observações (ex: sem cebola)') || '';
+      // adicionar ao carrinho
+      adicionarCarrinho(id,qtd,extra,obs);
+    }
+
+    // adicionar ao carrinho
+    function adicionarCarrinho(id, qtd=1, extra=null, obs=''){
+      const prod = produtos.find(p=>p.id===id);
+      if(!prod) return;
+      const item = {cartId:Date.now()+Math.random().toString(36).slice(2,6), id:prod.id, name:prod.name, price:prod.price, qty:parseInt(qtd), extra:extra?{id:extra.id||extraIndex,name:extra.name,price:extra.price}:null, obs:obs};
+      // simples: se existir exatamente o mesmo (id + extra + obs), somamos
+      const sameIndex = carrinho.findIndex(c=>c.id===item.id && ((c.extra && item.extra && c.extra.name===item.extra.name) || (!c.extra && !item.extra)) && c.obs===item.obs);
+      if(sameIndex>-1){ carrinho[sameIndex].qty += item.qty; }
+      else carrinho.push(item);
+      persistCarrinho();
+      renderCarrinho();
+      flashCarrinhoCount();
+    }
+
+    function persistCarrinho(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(carrinho)); }
+
+    // render carrinho
+    function renderCarrinho(){
+      const el = document.getElementById('itens-carrinho');
+      el.innerHTML = '';
+      if(carrinho.length===0){ el.innerHTML = '<p style="color:var(--muted)">Seu carrinho está vazio — adicione algo delicioso 😋</p>'; document.getElementById('carrinho-count').textContent='0'; document.getElementById('total-valor').textContent=formatBRL(0); return; }
+      carrinho.forEach(item=>{
+        const row = document.createElement('div'); row.className='item';
+        row.innerHTML = `
+          <div style="flex:1">
+            <div style="font-weight:700">${item.name} ${item.extra?`• ${item.extra.name}`:''}</div>
+            <div style="color:var(--muted);font-size:13px">${item.obs||''}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="qty">
+              <button class="ghost" onclick="alterarQtd('${item.cartId}', -1)">-</button>
+              <div style="min-width:26px;text-align:center">${item.qty}</div>
+              <button class="ghost" onclick="alterarQtd('${item.cartId}', 1)">+</button>
+            </div>
+            <div style="margin-top:6px;font-weight:700">${formatBRL(itemTotal(item))}</div>
+            <div><button class="ghost" style="margin-top:6px" onclick="removerItem('${item.cartId}')">Remover</button></div>
+          </div>
+        `;
+        el.appendChild(row);
+      });
+      document.getElementById('carrinho-count').textContent = carrinho.reduce((s,i)=>s+i.qty,0);
+      document.getElementById('total-valor').textContent = formatBRL(carrinho.reduce((s,i)=>s+itemTotal(i),0));
+    }
+
+    function itemTotal(i){ return (i.price + (i.extra? i.extra.price : 0)) * i.qty; }
+
+    // alterar qtd
+    function alterarQtd(cartId, delta){
+      const idx = carrinho.findIndex(c=>c.cartId===cartId);
+      if(idx===-1) return;
+      carrinho[idx].qty += delta;
+      if(carrinho[idx].qty<=0) carrinho.splice(idx,1);
+      persistCarrinho(); renderCarrinho();
+    }
+    function removerItem(cartId){ carrinho = carrinho.filter(c=>c.cartId!==cartId); persistCarrinho(); renderCarrinho(); }
+
+    // flash count
+    function flashCarrinhoCount(){ const el = document.getElementById('carrinho-count'); el.classList.add('pulse'); setTimeout(()=>el.classList.remove('pulse'),900); }
+
+    // abrir/fechar modal
+    const modal = document.getElementById('modal');
+    document.getElementById('open-checkout').addEventListener('click', ()=>{ if(carrinho.length===0){ alert('Adicione ao menos um produto antes de finalizar.'); return;} modal.classList.add('open'); });
+    document.getElementById('fechar-modal').addEventListener('click', ()=>modal.classList.remove('open'));
+    document.getElementById('ver-carrinho').addEventListener('click', ()=>{ window.scrollTo({top:document.querySelector('.cart').offsetTop,behavior:'smooth'}); });
+
+    // enviar pedido (simulação)
+    document.getElementById('form-pedido').addEventListener('submit', e=>{
+      e.preventDefault();
+      const nome = document.getElementById('nome').value.trim();
+      const endereco = document.getElementById('endereco').value.trim();
+      const telefone = document.getElementById('telefone').value.trim();
+      const pagamento = document.getElementById('pagamento').value;
+      if(!nome||!endereco||!telefone){ alert('Preencha os campos obrigatórios.'); return; }
+
+      // montar resumo do pedido
+      const resumo = {
+        cliente: nome,
+        endereco,
+        telefone,
+        pagamento,
+        total: carrinho.reduce((s,i)=>s+itemTotal(i),0),
+        itens: carrinho
+      };
+
+      // aqui você enviaria para seu backend. Vamos apenas simular sucesso.
+      console.log('Pedido enviado:', resumo);
+      alert('Pedido enviado! Obrigado, ' + nome + '. Em poucos instantes entraremos em contato para confirmar.');
+      // limpar
+      carrinho = [];
+      persistCarrinho(); renderCarrinho(); modal.classList.remove('open'); document.getElementById('form-pedido').reset();
+    });
+
+    // inicialização
+    renderProdutos(produtos);
+    renderCarrinho();
+
+    // pequena correção: itemTotal referenciado antes da função completa (por hoisting), recomputamos total
+    document.getElementById('total-valor').textContent = formatBRL(carrinho.reduce((s,i)=>s+((i.price + (i.extra? i.extra.price:0))*i.qty),0));
+
+  
+  </script>
+</body>
+
+
+
+
+
+
+
+</html>
